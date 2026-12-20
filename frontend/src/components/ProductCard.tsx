@@ -1,5 +1,5 @@
 import type { Product } from "../types";
-import { useCart } from "../context/CartContext";
+import { useCart } from "../context/useCart";
 
 interface Props {
   product: Product;
