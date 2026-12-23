@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useState,
 } from "react";
@@ -69,40 +68,48 @@ export default function OrderPage() {
   const [error, setError] =
     useState<string | null>(null);
 
-  const loadOrder =
-    useCallback(async () => {
-      if (!orderNumber) {
-        setError(
-          "Invalid order number.",
-        );
-        setLoading(false);
-        return;
-      }
+  function loadOrder() {
+    if (!orderNumber) {
+      return;
+    }
 
-      try {
-        const data =
-          await getOrder(
-            orderNumber,
-          );
-
+    void getOrder(orderNumber)
+      .then((data) => {
         setOrder(data);
         setError(null);
-      } catch (err) {
+      })
+      .catch((err: unknown) => {
         setError(
           err instanceof Error
             ? err.message
             : "Failed to load order",
         );
-      } finally {
-        setLoading(false);
-      }
-    }, [orderNumber]);
+      });
+  }
 
   useEffect(() => {
-    loadOrder();
-  }, [loadOrder]);
+    if (!orderNumber) {
+      return;
+    }
 
-  if (loading) {
+    void getOrder(orderNumber)
+      .then((data) => {
+        setOrder(data);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load order",
+        );
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [orderNumber]);
+
+  if (loading && orderNumber) {
     return (
       <main className="container">
         <p>
@@ -120,7 +127,7 @@ export default function OrderPage() {
         </h1>
 
         <p className="error">
-          {error}
+          {error ?? "Invalid order number."}
         </p>
 
         <Link to="/">

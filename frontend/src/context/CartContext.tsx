@@ -1,6 +1,5 @@
 import {
-  createContext,
-  useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -10,24 +9,60 @@ import type {
   CartItem,
   Product,
 } from "../types";
+import { CartContext } from "./cart-context";
 
-interface CartContextValue {
-  items: CartItem[];
-  addItem: (product: Product) => void;
-  removeItem: (productId: number) => void;
-  updateQuantity: (
-    productId: number,
-    quantity: number,
-  ) => void;
-  clearCart: () => void;
-  totalPrice: number;
-  totalItems: number;
+const CART_STORAGE_KEY = "cafe_cart_v1";
+
+function isRecord(
+  value: unknown,
+): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
-const CartContext =
-  createContext<CartContextValue | undefined>(
-    undefined,
+function isValidCartItem(
+  value: unknown,
+): value is CartItem {
+  if (!isRecord(value) || !isRecord(value.product)) {
+    return false;
+  }
+
+  const product = value.product;
+  const category = product.category;
+
+  return (
+    typeof value.quantity === "number" &&
+    Number.isInteger(value.quantity) &&
+    value.quantity > 0 &&
+    typeof product.id === "number" &&
+    Number.isInteger(product.id) &&
+    typeof product.name === "string" &&
+    (product.description === null || typeof product.description === "string") &&
+    typeof product.price === "number" &&
+    Number.isFinite(product.price) &&
+    (product.imageUrl === null || typeof product.imageUrl === "string") &&
+    typeof product.isAvailable === "boolean" &&
+    Number.isInteger(product.categoryId) &&
+    isRecord(category) &&
+    Number.isInteger(category.id) &&
+    typeof category.name === "string"
   );
+}
+
+function loadCartFromStorage(): CartItem[] {
+  try {
+    const stored = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!stored) {
+      return [];
+    }
+
+    const parsed: unknown = JSON.parse(stored);
+    return Array.isArray(parsed)
+      ? parsed.filter(isValidCartItem)
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 export function CartProvider({
   children,
@@ -35,7 +70,22 @@ export function CartProvider({
   children: ReactNode;
 }) {
   const [items, setItems] =
-    useState<CartItem[]>([]);
+    useState<CartItem[]>(loadCartFromStorage);
+
+  useEffect(() => {
+    try {
+      if (items.length === 0) {
+        window.localStorage.removeItem(CART_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(
+          CART_STORAGE_KEY,
+          JSON.stringify(items),
+        );
+      }
+    } catch (error) {
+      console.warn("Unable to persist cart contents", error);
+    }
+  }, [items]);
 
   function addItem(product: Product) {
     setItems((current) => {
@@ -138,17 +188,4 @@ export function CartProvider({
       {children}
     </CartContext.Provider>
   );
-}
-
-export function useCart() {
-  const context =
-    useContext(CartContext);
-
-  if (!context) {
-    throw new Error(
-      "useCart must be used inside CartProvider",
-    );
-  }
-
-  return context;
 }

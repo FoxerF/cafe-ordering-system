@@ -67,6 +67,7 @@ async function request<T>(
   try {
     data = await response.json();
   } catch {
+    // Keep the null fallback for empty or non-JSON responses.
   }
 
   if (!response.ok) {

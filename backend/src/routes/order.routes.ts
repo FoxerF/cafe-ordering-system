@@ -12,6 +12,10 @@ import {
   requireAdmin,
 } from "../middleware/auth.middleware.js";
 
+import {
+  orderLookupLimiter,
+} from "../middleware/rate-limit.middleware.js";
+
 const router = Router();
 
 router.get(
@@ -28,6 +32,7 @@ router.post(
 
 router.get(
   "/:orderNumber",
+  orderLookupLimiter,
   getOrder,
 );
 

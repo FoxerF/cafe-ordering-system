@@ -8,6 +8,8 @@ build/
 
 *.db
 *.db-journal
+backend/test.db-shm
+backend/test.db-wal
 
 .vs/
 

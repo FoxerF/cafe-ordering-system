@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import { useCart } from "../context/CartContext";
+import { useCart } from "../context/useCart";
 
 export default function Navbar() {
   const { totalItems } =

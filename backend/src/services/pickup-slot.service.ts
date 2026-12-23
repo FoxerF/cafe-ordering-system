@@ -16,30 +16,47 @@ export async function getAvailablePickupSlots() {
     },
   });
 
-  return Promise.all(
-    slots.map(async (slot) => {
-      const currentOrders =
-        await prisma.order.count({
-          where: {
-            pickupSlotId: slot.id,
-            status: {
-              not: "CANCELLED",
-            },
-          },
-        });
+  if (slots.length === 0) {
+    return [];
+  }
 
-      return {
-        ...slot,
-        currentOrders,
-        remainingOrders: Math.max(
-          slot.maxOrders - currentOrders,
-          0,
-        ),
-        available:
-          currentOrders < slot.maxOrders,
-      };
-    }),
+  const orderCounts = await prisma.order.groupBy({
+    by: ["pickupSlotId"],
+    where: {
+      pickupSlotId: {
+        in: slots.map((slot) => slot.id),
+      },
+      status: {
+        not: "CANCELLED",
+      },
+    },
+    _count: {
+      _all: true,
+    },
+  });
+
+  const countBySlot = new Map(
+    orderCounts.map((row) => [
+      row.pickupSlotId,
+      row._count._all,
+    ]),
   );
+
+  return slots.map((slot) => {
+    const currentOrders =
+      countBySlot.get(slot.id) ?? 0;
+
+    return {
+      ...slot,
+      currentOrders,
+      remainingOrders: Math.max(
+        slot.maxOrders - currentOrders,
+        0,
+      ),
+      available:
+        currentOrders < slot.maxOrders,
+    };
+  });
 }
 
 export async function createPickupSlot(data: {

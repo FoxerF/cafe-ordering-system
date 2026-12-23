@@ -18,7 +18,7 @@ type CreateOrderItemInput = {
 };
 
 function generateOrderNumber() {
-  return `ORD-${randomBytes(4)
+  return `ORD-${randomBytes(16)
     .toString("hex")
     .toUpperCase()}`;
 }
